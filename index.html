@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>きもち温度</title>
+<meta name="theme-color" content="#fff3ea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="きもち温度">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, private, cute but tidy; pastel, no black
+   IDEA the mochi from the icon: a soft character that fills up with feeling
+   PICTURE the mochi itself, large, its fill and face following the value
+   COLOUR pale tinted ground, white mochi, pastel mint → butter → peach → coral → rose, cocoa ink
+   TYPE Zen Maru Gothic throughout, 900 for the number
+   LAYOUT one screen: name and log button top, mochi centre, number below, reason chips and status at the bottom */
+:root{color-scheme:light;--c:#ffd678;--ink:#6b3f3a;--mute:rgba(107,63,58,.6);--paper:#fffaf6}
+*{box-sizing:border-box;min-width:0;margin:0}
+html,body{height:100%}
+body{background:color-mix(in srgb,var(--c) 16%,var(--paper));color:var(--ink);font:16px/1.5 "Zen Maru Gothic",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:background .25s}
+.stage{position:fixed;inset:0;touch-action:none;cursor:ns-resize;outline:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(env(safe-area-inset-top,0px) + 18px) max(6vw,18px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 150px) max(6vw,18px,env(safe-area-inset-left,0px))}
+.stage::before{content:"";position:absolute;inset:0;background:radial-gradient(90% 55% at 50% 62%,color-mix(in srgb,var(--c) 30%,transparent),transparent 70%);pointer-events:none}
+.top{display:flex;align-items:center;height:40px;position:relative}
+.name{font-weight:700;font-size:17px;letter-spacing:.06em}
+.mid{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none}
+.mochi{width:min(74vw,44svh,420px);aspect-ratio:744/720;overflow:visible;filter:drop-shadow(0 14px 18px color-mix(in srgb,var(--c) 45%,transparent))}
+.mochi.boing{animation:boing .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes boing{0%{transform:scale(1.06,.92)}60%{transform:scale(.97,1.04)}100%{transform:scale(1)}}
+.num{font:900 clamp(64px,19vw,96px)/1 "Zen Maru Gothic",sans-serif;font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--c) 45%,var(--ink));margin-top:4px}
+.word{font-size:17px;font-weight:700;color:var(--mute);letter-spacing:.06em}
+.scale{position:absolute;right:0;top:12%;bottom:6%;width:26px;pointer-events:none}
+.tick{position:absolute;right:0;height:4px;border-radius:2px;background:color-mix(in srgb,var(--ink) 16%,transparent);transform:translateY(-50%);transition:background .15s,width .15s}
+.tick.big{width:20px}.tick.sm{width:10px}
+.tick.on{background:color-mix(in srgb,var(--c) 70%,var(--ink));width:26px}
+.foot{position:fixed;z-index:5;left:max(6vw,18px,env(safe-area-inset-left,0px));right:max(6vw,18px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:grid;gap:10px;pointer-events:none}
+.tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:auto;transition:opacity .2s}
+.tags.off{opacity:.35;pointer-events:none}
+.tags button{font:700 15px "Zen Maru Gothic",sans-serif;color:var(--ink);background:#fff;border:0;border-radius:999px;padding:0 18px;min-height:44px;cursor:pointer;box-shadow:0 2px 0 color-mix(in srgb,var(--c) 55%,#fff);transition:transform .1s,background .15s,color .15s}
+.tags button:active{transform:translateY(2px);box-shadow:none}
+.tags button.on{background:color-mix(in srgb,var(--c) 75%,#fff);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 70%,var(--ink))}
+.state{display:flex;justify-content:center;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ink);opacity:.25;transition:opacity .2s}
+.dot.wait{animation:pulse 1s infinite}.dot.sent{opacity:.8;background:#3fae8c}
+@keyframes pulse{50%{opacity:.8}}
+.lbtn{position:fixed;z-index:6;top:calc(env(safe-area-inset-top,0px) + 18px);right:max(6vw,18px,env(safe-area-inset-right,0px));font:700 14px "Zen Maru Gothic",sans-serif;color:var(--ink);background:#fff;border:0;border-radius:999px;padding:0 16px;height:40px;cursor:pointer;box-shadow:0 2px 0 color-mix(in srgb,var(--c) 55%,#fff)}
+.log{position:fixed;inset:0;z-index:10;background:var(--paper);overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 18px) max(6vw,18px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(6vw,18px,env(safe-area-inset-left,0px))}
+.rin{max-width:520px;margin:0 auto}
+.rhead{display:flex;justify-content:space-between;align-items:center;height:40px}
+.rhead h2{font-size:17px;font-weight:700;letter-spacing:.06em}
+.close{font:700 14px "Zen Maru Gothic",sans-serif;color:var(--ink);background:#fff;border:1px solid color-mix(in srgb,var(--ink) 15%,transparent);border-radius:999px;padding:0 16px;height:40px;cursor:pointer}
+.rnote{font-size:13px;color:var(--mute);margin-top:8px}
+.log ul{padding:0;margin-top:18px;display:grid;gap:8px}
+.log li{list-style:none;display:grid;grid-template-columns:3.2em 44px minmax(0,1fr);gap:12px;align-items:center;padding:10px 14px;background:#fff;border-radius:16px}
+.log time{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.log b{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:900 17px "Zen Maru Gothic",sans-serif;color:var(--ink)}
+.log small{font-size:14px;font-weight:700}
+.log .tg{font-size:12px;font-weight:700;background:color-mix(in srgb,var(--ink) 8%,transparent);border-radius:999px;padding:2px 9px;margin-left:6px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.mochi.boing{animation:none}.dot.wait{animation:none;opacity:.6}}
+</style>
+</head>
+<body>
+
+<button class="lbtn" id="lbtn" type="button">きょうの記録</button>
+<div class="log" id="log" hidden>
+  <div class="rin">
+    <div class="rhead"><h2>きょうの記録</h2><button class="close" id="lclose" type="button">とじる</button></div>
+    <p class="rnote">指をはなして止まった数字を、ぜんぶ時間つきで残します</p>
+    <ul id="loglist"></ul>
+  </div>
+</div>
+
+<div class="stage" id="stage" role="slider" tabindex="0" aria-label="きもち温度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+  <div class="top"><span class="name">きもち温度</span></div>
+  <div class="mid">
+    <svg class="mochi" id="mochi" viewBox="140 170 744 720" aria-hidden="true">
+      <defs>
+        <clipPath id="mc"><path id="mp" d="M512 190 C 742 190 860 380 860 600 C 860 780 720 860 512 860 C 304 860 164 780 164 600 C 164 380 282 190 512 190 Z"/></clipPath>
+        <linearGradient id="mf" x1="0" y1="1" x2="0" y2="0"><stop offset="0" id="s0"/><stop offset="1" id="s1"/></linearGradient>
+      </defs>
+      <ellipse cx="512" cy="872" rx="290" ry="18" fill="var(--ink)" opacity=".08"/>
+      <path d="M512 190 C 742 190 860 380 860 600 C 860 780 720 860 512 860 C 304 860 164 780 164 600 C 164 380 282 190 512 190 Z" fill="#fff"/>
+      <g clip-path="url(#mc)"><path id="wave" fill="url(#mf)"/></g>
+      <ellipse cx="380" cy="300" rx="46" ry="26" fill="#fff" opacity=".9" transform="rotate(-30 380 300)"/>
+      <g id="face" fill="none" stroke="#6b3f3a" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"></g>
+    </svg>
+    <div class="num" id="num">50</div>
+    <div class="word" id="word">ふつう</div>
+    <div class="scale" id="scale"></div>
+  </div>
+</div>
+
+<div class="foot">
+  <div class="tags off" id="tags">
+    <button type="button">仕事</button><button type="button">眠い</button><button type="button">体調</button><button type="button">家のこと</button><button type="button">あなた</button>
+  </div>
+  <div class="state"><span class="dot" id="dot"></span><span id="status">上下になぞって調整</span></div>
+</div>
+
+<script src="config.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const stage=$('stage'),num=$('num'),word=$('word'),scale=$('scale'),dot=$('dot'),status=$('status'),wave=$('wave'),face=$('face'),mochi=$('mochi');
+
+// pastel stops: mint → butter → peach → coral → rose
+const stops=[[0,[120,206,180]],[30,[255,214,120]],[55,[255,172,112]],[78,[255,122,110]],[100,[236,82,104]]];
+const words=[[15,'ごきげん'],[35,'ふつう'],[55,'ちょっとモヤモヤ'],[75,'イライラ'],[90,'かなりイライラ'],[100,'限界']];
+const mix=(a,b,t)=>a.map((x,j)=>Math.round(x+(b[j]-x)*t));
+const rgbAt=v=>{for(let i=1;i<stops.length;i++){const[a,ca]=stops[i-1],[b,cb]=stops[i];if(v<=b)return mix(ca,cb,(v-a)/(b-a))}return stops[4][1]};
+const colorAt=v=>'rgb('+rgbAt(v).join(',')+')';
+const wordAt=v=>words.find(w=>v<=w[0])[1];
+
+// faces by mood (drawn in the mochi's 1024 space)
+const blush='<ellipse cx="365" cy="528" rx="34" ry="19" fill="#ff8f96" stroke="none" opacity=".55"/><ellipse cx="659" cy="528" rx="34" ry="19" fill="#ff8f96" stroke="none" opacity=".55"/>';
+const eyes='<circle cx="420" cy="470" r="20" fill="#6b3f3a" stroke="none"/><circle cx="604" cy="470" r="20" fill="#6b3f3a" stroke="none"/>';
+const faces=[
+ [20,blush+'<path d="M396 476 Q420 450 444 476"/><path d="M580 476 Q604 450 628 476"/><path d="M476 512 Q512 550 548 512"/>'],
+ [40,blush+eyes+'<path d="M480 515 Q512 545 544 515"/>'],
+ [60,eyes+'<path d="M488 526 L536 526"/>'],
+ [80,eyes+'<path d="M390 424 L446 444"/><path d="M634 424 L578 444"/><path d="M482 538 Q512 514 542 538"/>'],
+ [101,'<path d="M396 452 L438 472 L396 492"/><path d="M628 452 L586 472 L628 492"/><path d="M386 412 L448 436"/><path d="M638 412 L576 436"/><path d="M476 548 Q512 506 548 548"/><g stroke="#ec5268" stroke-width="12"><path d="M736 262 Q752 282 772 280"/><path d="M800 262 Q784 282 786 302"/><path d="M736 326 Q752 306 772 308"/><path d="M800 326 Q784 306 786 286"/></g>']];
+let faceIdx=-1;
+
+let ticks=[];
+for(let i=0;i<=100;i+=5){const t=document.createElement('div');t.className='tick '+(i%25===0?'big':'sm');t.style.top=(100-i)+'%';scale.appendChild(t);ticks.push(t)}
+
+let value=50,dragging=false,raf=0,vel=0,samples=[],startY=0,startV=0,lastTick=10,sendTimer=0;
+const sens=()=>100/(stage.clientHeight*0.75);
+const band=v=>v<0?-Math.pow(-v,0.6):v>100?100+Math.pow(v-100,0.6):v;
+
+function render(v){
+  const c=Math.max(0,Math.min(100,v)),r=Math.round(c),rgb=rgbAt(c);
+  document.documentElement.style.setProperty('--c',colorAt(c));
+  $('s0').setAttribute('stop-color','rgb('+mix(rgb,[255,90,110],.25).join(',')+')');
+  $('s1').setAttribute('stop-color','rgb('+mix(rgb,[255,250,235],.35).join(',')+')');
+  const y=860-(Math.max(-3,Math.min(104,v))/100)*680,a=Math.min(26,6+c*.2);
+  wave.setAttribute('d',`M120 ${y} Q 316 ${y-a} 512 ${y} T 904 ${y} V 900 H 120 Z`);
+  num.textContent=r;word.textContent=wordAt(r);
+  const fi=faces.findIndex(f=>r<f[0]);if(fi!==faceIdx){face.innerHTML=faces[fi][1];faceIdx=fi}
+  stage.setAttribute('aria-valuenow',r);stage.setAttribute('aria-valuetext',r+' '+wordAt(r));
+  const ti=Math.round(c/5);
+  if(ti!==lastTick){ticks[lastTick]&&ticks[lastTick].classList.remove('on');ticks[ti]&&ticks[ti].classList.add('on');lastTick=ti;buzz(r%25===0?12:4)}
+}
+function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+function boing(){mochi.classList.remove('boing');void mochi.getBoundingClientRect();mochi.classList.add('boing')}
+
+// records: every settled value; LINE gets one message per burst, e.g. "40 → 50 ・ 仕事"
+const hm=d=>d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+const API=window.KIMOCHI_API||'';
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const DAY=864e5;
+let records=load('records',[]).filter(r=>Date.now()-r.t<14*DAY);   // this phone's log, 14 days
+let outbox=load('outbox',[]);                                        // batches not yet delivered
+let pending=[];
+const tagsEl=$('tags'),chips=[...tagsEl.querySelectorAll('button')],loglist=$('loglist');
+function renderLog(){
+  const today=new Date().toDateString(),list=records.filter(r=>new Date(r.t).toDateString()===today).reverse();
+  loglist.innerHTML=list.length?list.map(r=>'<li><time>'+hm(new Date(r.t))+'</time><b style="background:'+colorAt(r.v)+'">'+r.v+'</b><small>'+wordAt(r.v)+r.tags.map(x=>'<span class="tg">'+x+'</span>').join('')+'</small></li>').join(''):'<li><small>きょうはまだ記録がありません</small></li>';
+}
+function post(body){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(r=>r.json())}
+async function flush(){
+  while(outbox.length){
+    try{const r=await post({type:'record',records:outbox[0]});if(!r.ok)throw 0;outbox.shift();save('outbox',outbox)}
+    catch(e){return false}
+  }
+  return true;
+}
+function armSend(){
+  clearTimeout(sendTimer);
+  if(!pending.length){dot.className='dot sent';return}
+  dot.className='dot wait';status.textContent='理由をえらぶか、少し待つと送信';
+  sendTimer=setTimeout(async()=>{
+    const batch=pending.map(p=>({t:p.t,v:p.v,tags:p.tags})),path=batch.map(p=>p.v).join(' → ');
+    pending=[];tagsEl.classList.add('off');
+    outbox.push(batch);save('outbox',outbox);
+    status.textContent='送信中…';
+    const ok=await flush();
+    if(ok){dot.className='dot sent';status.textContent=path+' を伝えました ・ '+hm(new Date())}
+    else{dot.className='dot';status.textContent='電波が戻ったら送ります（記録は残っています）'}
+  },3000);
+}
+function settle(){
+  const r=Math.round(value),last=records[records.length-1];
+  save('value',r);
+  if(!last||last.v!==r){const rec={t:Date.now(),v:r,tags:[]};records.push(rec);save('records',records);pending.push(rec);chips.forEach(c=>c.classList.remove('on'));tagsEl.classList.remove('off');boing()}
+  armSend();
+}
+// tell him the app was opened (the server also limits this to once per 30 minutes)
+function opened(){
+  const last=load('lastOpen',0);if(Date.now()-last<30*60e3)return;
+  save('lastOpen',Date.now());
+  post({type:'open',v:Math.round(value)}).catch(()=>{});
+  flush();
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')opened()});
+value=load('value',50);
+chips.forEach(c=>c.addEventListener('click',()=>{
+  const rec=records[records.length-1];if(!rec)return;
+  if(tagsEl.classList.contains('off'))return;
+  c.classList.toggle('on');rec.tags=chips.filter(x=>x.classList.contains('on')).map(x=>x.textContent);save('records',records);
+  if(!pending.includes(rec))pending.push(rec);
+  armSend();
+}));
+
+function down(e){
+  cancelAnimationFrame(raf);clearTimeout(sendTimer);
+  dragging=true;startY=e.clientY;startV=value;samples=[[e.timeStamp,e.clientY]];
+  try{stage.setPointerCapture(e.pointerId)}catch(x){}
+  dot.className='dot';status.textContent='調整中';
+}
+function move(e){
+  if(!dragging)return;
+  value=startV+(startY-e.clientY)*sens();render(band(value));
+  samples.push([e.timeStamp,e.clientY]);if(samples.length>6)samples.shift();
+}
+function up(e){
+  if(!dragging)return;dragging=false;
+  const rec=samples.filter(s=>e.timeStamp-s[0]<100);vel=0;
+  if(rec.length>1){const a=rec[0],b=rec[rec.length-1],dt=b[0]-a[0];if(dt>0)vel=(a[1]-b[1])*sens()/dt}
+  vel=Math.max(-0.5,Math.min(0.5,vel));glide(performance.now());
+}
+function glide(t0){
+  let last=t0;
+  const step=t=>{
+    const dt=Math.min(32,t-last);last=t;
+    if(value<0||value>100){const target=value<0?0:100;value+=(target-value)*0.22;vel=0;if(Math.abs(target-value)<0.3){value=target;render(value);return settle()}}
+    else{value+=vel*dt;vel*=Math.pow(0.992,dt);if(Math.abs(vel)<0.004)return snap()}
+    render(band(value));raf=requestAnimationFrame(step);
+  };
+  raf=requestAnimationFrame(step);
+}
+function snap(){
+  const target=Math.round(Math.max(0,Math.min(100,value)));
+  const step=()=>{value+=(target-value)*0.3;if(Math.abs(target-value)<0.05){value=target;render(value);return settle()}render(value);raf=requestAnimationFrame(step)};
+  raf=requestAnimationFrame(step);
+}
+stage.addEventListener('pointerdown',down);
+stage.addEventListener('pointermove',move);
+stage.addEventListener('pointerup',up);
+stage.addEventListener('pointercancel',up);
+stage.addEventListener('keydown',e=>{
+  const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10}[e.key];
+  if(d===undefined)return;e.preventDefault();cancelAnimationFrame(raf);
+  value=Math.max(0,Math.min(100,Math.round(value)+d));render(value);settle();
+});
+const logEl=$('log');
+$('lbtn').addEventListener('click',()=>{renderLog();logEl.hidden=false});
+$('lclose').addEventListener('click',()=>{logEl.hidden=true});
+lastTick=Math.round(value/5);render(value);ticks[lastTick].classList.add('on');
+opened();
+}
+</script>
+
+</body>
+</html>

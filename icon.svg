@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6f6ef"/><stop offset="1" stop-color="#cdeee2"/></linearGradient>
+<linearGradient id="f" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff8f86"/><stop offset=".55" stop-color="#ffb98a"/><stop offset="1" stop-color="#ffe29a"/></linearGradient>
+<clipPath id="m"><path d="M512 190 C 742 190 860 380 860 600 C 860 780 720 860 512 860 C 304 860 164 780 164 600 C 164 380 282 190 512 190 Z"/></clipPath>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<ellipse cx="512" cy="880" rx="300" ry="30" fill="#8ccbb4" opacity=".35"/>
+<path d="M512 190 C 742 190 860 380 860 600 C 860 780 720 860 512 860 C 304 860 164 780 164 600 C 164 380 282 190 512 190 Z" fill="#fff"/>
+<g clip-path="url(#m)">
+<path d="M150 560 Q 330 520 512 560 T 874 560 V 900 H 150 Z" fill="url(#f)"/>
+</g>
+<circle cx="420" cy="470" r="20" fill="#6b3f3a"/><circle cx="604" cy="470" r="20" fill="#6b3f3a"/>
+<path d="M480 515 Q512 545 544 515" fill="none" stroke="#6b3f3a" stroke-width="13" stroke-linecap="round"/>
+<ellipse cx="365" cy="525" rx="34" ry="19" fill="#ff8f96" opacity=".55"/><ellipse cx="659" cy="525" rx="34" ry="19" fill="#ff8f96" opacity=".55"/>
+<ellipse cx="380" cy="300" rx="46" ry="26" fill="#fff" opacity=".9" transform="rotate(-30 380 300)"/>
+</svg>
