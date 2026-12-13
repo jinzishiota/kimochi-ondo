@@ -26,7 +26,7 @@
 *{box-sizing:border-box;min-width:0;margin:0}
 html,body{height:100%}
 body{background:color-mix(in srgb,var(--c) 16%,var(--paper));color:var(--ink);font:16px/1.5 "Zen Maru Gothic",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:background .25s}
-.stage{position:fixed;inset:0;touch-action:none;cursor:ns-resize;outline:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(env(safe-area-inset-top,0px) + 18px) max(6vw,18px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 150px) max(6vw,18px,env(safe-area-inset-left,0px))}
+.stage{position:fixed;inset:0;touch-action:none;cursor:ns-resize;outline:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(env(safe-area-inset-top,0px) + 18px) max(6vw,18px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 220px) max(6vw,18px,env(safe-area-inset-left,0px))}
 .stage::before{content:"";position:absolute;inset:0;background:radial-gradient(90% 55% at 50% 62%,color-mix(in srgb,var(--c) 30%,transparent),transparent 70%);pointer-events:none}
 .top{display:flex;align-items:center;height:40px;position:relative}
 .name{font-weight:700;font-size:17px;letter-spacing:.06em}
@@ -41,8 +41,11 @@ body{background:color-mix(in srgb,var(--c) 16%,var(--paper));color:var(--ink);fo
 .tick.big{width:20px}.tick.sm{width:10px}
 .tick.on{background:color-mix(in srgb,var(--c) 70%,var(--ink));width:26px}
 .foot{position:fixed;z-index:5;left:max(6vw,18px,env(safe-area-inset-left,0px));right:max(6vw,18px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:grid;gap:10px;pointer-events:none}
-.tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:auto;transition:opacity .2s}
-.tags.off{opacity:.35;pointer-events:none}
+.tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;pointer-events:auto}
+.send{pointer-events:auto;justify-self:center;width:min(100%,320px);min-height:56px;border-radius:999px;border:2px solid color-mix(in srgb,var(--c) 60%,#fff);background:color-mix(in srgb,var(--c) 22%,#fff);color:var(--ink);font:700 17px "Zen Maru Gothic",sans-serif;letter-spacing:.08em;cursor:pointer;box-shadow:0 6px 16px color-mix(in srgb,var(--c) 35%,transparent);transition:opacity .2s,transform .12s,background .2s}
+.send:active{transform:scale(.97)}
+.send:disabled{opacity:.45;box-shadow:none;cursor:default}
+.send.done{background:#fff;border-color:#bfe6d8}
 .tags button{font:700 15px "Zen Maru Gothic",sans-serif;color:var(--ink);background:#fff;border:0;border-radius:999px;padding:0 18px;min-height:44px;cursor:pointer;box-shadow:0 2px 0 color-mix(in srgb,var(--c) 55%,#fff);transition:transform .1s,background .15s,color .15s}
 .tags button:active{transform:translateY(2px);box-shadow:none}
 .tags button.on{background:color-mix(in srgb,var(--c) 75%,#fff);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 70%,var(--ink))}
@@ -72,7 +75,7 @@ body{background:color-mix(in srgb,var(--c) 16%,var(--paper));color:var(--ink);fo
 <div class="log" id="log" hidden>
   <div class="rin">
     <div class="rhead"><h2>きょうの記録</h2><button class="close" id="lclose" type="button">とじる</button></div>
-    <p class="rnote">指をはなして止まった数字を、ぜんぶ時間つきで残します</p>
+    <p class="rnote">「そっと伝える」で送った数字を、時間つきで残します</p>
     <ul id="loglist"></ul>
   </div>
 </div>
@@ -98,10 +101,11 @@ body{background:color-mix(in srgb,var(--c) 16%,var(--paper));color:var(--ink);fo
 </div>
 
 <div class="foot">
-  <div class="tags off" id="tags">
-    <button type="button">仕事</button><button type="button">眠い</button><button type="button">体調</button><button type="button">家のこと</button><button type="button">あなた</button>
+  <div class="tags" id="tags">
+    <button type="button">仕事</button><button type="button">眠い</button><button type="button">疲れ</button><button type="button">体調</button><button type="button">家のこと</button><button type="button">あなた</button>
   </div>
-  <div class="state"><span class="dot" id="dot"></span><span id="status">上下になぞって調整</span></div>
+  <button class="send" id="send" type="button" disabled>そっと伝える</button>
+  <div class="state"><span class="dot" id="dot"></span><span id="status">上下になぞって、きもちを合わせてね</span></div>
 </div>
 
 <script src="config.js"></script>
@@ -132,7 +136,7 @@ let faceIdx=-1;
 let ticks=[];
 for(let i=0;i<=100;i+=5){const t=document.createElement('div');t.className='tick '+(i%25===0?'big':'sm');t.style.top=(100-i)+'%';scale.appendChild(t);ticks.push(t)}
 
-let value=50,dragging=false,raf=0,vel=0,samples=[],startY=0,startV=0,lastTick=10,sendTimer=0;
+let value=50,dragging=false,raf=0,vel=0,samples=[],startY=0,startV=0,lastTick=10;
 const sens=()=>100/(stage.clientHeight*0.75);
 const band=v=>v<0?-Math.pow(-v,0.6):v>100?100+Math.pow(v-100,0.6):v;
 
@@ -152,19 +156,20 @@ function render(v){
 function buzz(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
 function boing(){mochi.classList.remove('boing');void mochi.getBoundingClientRect();mochi.classList.add('boing')}
 
-// records: every settled value; LINE gets one message per burst, e.g. "40 → 50 ・ 仕事"
+// nothing is sent until she taps "そっと伝える"
 const hm=d=>d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
 const API=window.KIMOCHI_API||'';
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const DAY=864e5;
-let records=load('records',[]).filter(r=>Date.now()-r.t<14*DAY);   // this phone's log, 14 days
-let outbox=load('outbox',[]);                                        // batches not yet delivered
-let pending=[];
-const tagsEl=$('tags'),chips=[...tagsEl.querySelectorAll('button')],loglist=$('loglist');
+let records=load('records',[]).filter(r=>Date.now()-r.t<14*DAY);   // what this phone has sent, 14 days
+let outbox=load('outbox',[]).filter(b=>b.length===1);                // sends waiting for signal
+let lastSent=load('lastSent',null);
+const tagsEl=$('tags'),chips=[...tagsEl.querySelectorAll('button')],loglist=$('loglist'),sendBtn=$('send');
+const chosen=()=>chips.filter(x=>x.classList.contains('on')).map(x=>x.textContent);
 function renderLog(){
   const today=new Date().toDateString(),list=records.filter(r=>new Date(r.t).toDateString()===today).reverse();
-  loglist.innerHTML=list.length?list.map(r=>'<li><time>'+hm(new Date(r.t))+'</time><b style="background:'+colorAt(r.v)+'">'+r.v+'</b><small>'+wordAt(r.v)+r.tags.map(x=>'<span class="tg">'+x+'</span>').join('')+'</small></li>').join(''):'<li><small>きょうはまだ記録がありません</small></li>';
+  loglist.innerHTML=list.length?list.map(r=>'<li><time>'+hm(new Date(r.t))+'</time><b style="background:'+colorAt(r.v)+'">'+r.v+'</b><small>'+wordAt(r.v)+r.tags.map(x=>'<span class="tg">'+x+'</span>').join('')+'</small></li>').join(''):'<li><small>きょうはまだ伝えていません</small></li>';
 }
 function post(body){return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)}).then(r=>r.json())}
 async function flush(){
@@ -174,66 +179,56 @@ async function flush(){
   }
   return true;
 }
-function armSend(){
-  clearTimeout(sendTimer);
-  if(!pending.length){dot.className='dot sent';return}
-  dot.className='dot wait';status.textContent='理由をえらぶか、少し待つと送信';
-  sendTimer=setTimeout(async()=>{
-    const batch=pending.map(p=>({t:p.t,v:p.v,tags:p.tags})),path=batch.map(p=>p.v).join(' → ');
-    pending=[];tagsEl.classList.add('off');
-    outbox.push(batch);save('outbox',outbox);
-    status.textContent='送信中…';
-    const ok=await flush();
-    if(ok){dot.className='dot sent';status.textContent=path+' を伝えました ・ '+hm(new Date())}
-    else{dot.className='dot';status.textContent='電波が戻ったら送ります（記録は残っています）'}
-  },3000);
+function refresh(){
+  const r=Math.round(value),t=chosen().join();
+  const changed=!lastSent||lastSent.v!==r||lastSent.tags.join()!==t;
+  sendBtn.disabled=!changed;sendBtn.classList.remove('done');sendBtn.textContent='そっと伝える';
+  if(changed){dot.className='dot wait';status.textContent='このきもちでよければ、そっと伝えてね'}
 }
-function settle(){
-  const r=Math.round(value),last=records[records.length-1];
-  save('value',r);
-  if(!last||last.v!==r){const rec={t:Date.now(),v:r,tags:[]};records.push(rec);save('records',records);pending.push(rec);chips.forEach(c=>c.classList.remove('on'));tagsEl.classList.remove('off');boing()}
-  armSend();
+async function send(){
+  const rec={t:Date.now(),v:Math.round(value),tags:chosen()};
+  sendBtn.disabled=true;sendBtn.textContent='伝えています…';
+  records.push(rec);save('records',records);
+  lastSent={v:rec.v,tags:rec.tags};save('lastSent',lastSent);
+  outbox.push([rec]);save('outbox',outbox);
+  const ok=await flush();
+  chips.forEach(c=>c.classList.remove('on'));lastSent.tags=[];save('lastSent',lastSent);
+  sendBtn.classList.add('done');sendBtn.textContent='伝えました';
+  if(ok){dot.className='dot sent';status.textContent=rec.v+' を伝えました ・ '+hm(new Date())}
+  else{dot.className='dot';status.textContent='電波が戻ったら届けます（記録は残っています）'}
 }
-// tell him the app was opened (the server also limits this to once per 30 minutes)
-function opened(){
-  const last=load('lastOpen',0);if(Date.now()-last<30*60e3)return;
-  save('lastOpen',Date.now());
-  post({type:'open',v:Math.round(value)}).catch(()=>{});
-  flush();
-}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')opened()});
+sendBtn.addEventListener('click',send);
+function settle(){save('value',Math.round(value));boing();refresh()}
 value=load('value',50);
-chips.forEach(c=>c.addEventListener('click',()=>{
-  const rec=records[records.length-1];if(!rec)return;
-  if(tagsEl.classList.contains('off'))return;
-  c.classList.toggle('on');rec.tags=chips.filter(x=>x.classList.contains('on')).map(x=>x.textContent);save('records',records);
-  if(!pending.includes(rec))pending.push(rec);
-  armSend();
-}));
+chips.forEach(c=>c.addEventListener('click',()=>{c.classList.toggle('on');refresh()}));
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')flush()});
 
+let moved=false;
 function down(e){
-  cancelAnimationFrame(raf);clearTimeout(sendTimer);
-  dragging=true;startY=e.clientY;startV=value;samples=[[e.timeStamp,e.clientY]];
+  cancelAnimationFrame(raf);
+  dragging=true;moved=false;startY=e.clientY;startV=value;samples=[[e.timeStamp,e.clientY]];
   try{stage.setPointerCapture(e.pointerId)}catch(x){}
-  dot.className='dot';status.textContent='調整中';
 }
 function move(e){
   if(!dragging)return;
+  if(!moved&&Math.abs(startY-e.clientY)<8)return;   // ignore a tap or a tiny wobble
+  moved=true;
   value=startV+(startY-e.clientY)*sens();render(band(value));
   samples.push([e.timeStamp,e.clientY]);if(samples.length>6)samples.shift();
 }
 function up(e){
   if(!dragging)return;dragging=false;
-  const rec=samples.filter(s=>e.timeStamp-s[0]<100);vel=0;
-  if(rec.length>1){const a=rec[0],b=rec[rec.length-1],dt=b[0]-a[0];if(dt>0)vel=(a[1]-b[1])*sens()/dt}
-  vel=Math.max(-0.5,Math.min(0.5,vel));glide(performance.now());
+  if(!moved)return;
+  const rec=samples.filter(s=>e.timeStamp-s[0]<80);vel=0;
+  if(e.type!=='pointercancel'&&rec.length>1){const a=rec[0],b=rec[rec.length-1],dt=b[0]-a[0];if(dt>0)vel=(a[1]-b[1])*sens()/dt}
+  vel=Math.max(-0.12,Math.min(0.12,vel));glide(performance.now());   // coasts at most ~8 points
 }
 function glide(t0){
   let last=t0;
   const step=t=>{
     const dt=Math.min(32,t-last);last=t;
     if(value<0||value>100){const target=value<0?0:100;value+=(target-value)*0.22;vel=0;if(Math.abs(target-value)<0.3){value=target;render(value);return settle()}}
-    else{value+=vel*dt;vel*=Math.pow(0.992,dt);if(Math.abs(vel)<0.004)return snap()}
+    else{value+=vel*dt;vel*=Math.pow(0.985,dt);if(Math.abs(vel)<0.004)return snap()}
     render(band(value));raf=requestAnimationFrame(step);
   };
   raf=requestAnimationFrame(step);
@@ -256,7 +251,7 @@ const logEl=$('log');
 $('lbtn').addEventListener('click',()=>{renderLog();logEl.hidden=false});
 $('lclose').addEventListener('click',()=>{logEl.hidden=true});
 lastTick=Math.round(value/5);render(value);ticks[lastTick].classList.add('on');
-opened();
+refresh();flush();
 }
 </script>
 
